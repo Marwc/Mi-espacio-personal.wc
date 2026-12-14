@@ -127,7 +127,7 @@ applyT();
 /* Migración del apartado de idiomas anterior */
 (function(){const o=ls.get('idi',null);if(o&&!ls.get('lang',null)){const g={};o.forEach(x=>{const n=x.l||'Idioma';(g[n]=g[n]||{n,lvl:0,words:[],books:[]}).words.push({w:x.w,t:x.t})});ls.set('lang',Object.values(g))}})();
 
-const shell=(t,i,body)=>{$('#app').innerHTML=`<button class="back" onclick="go('home')">${ic('back',18)} Inicio</button><div class="card"><h2><span>${ic(i,26)}</span>${t}</h2>${body}</div>`};
+const shell=(t,i,body)=>{$('#app').innerHTML=`<button class="back" onclick="go('home')">${ic('back',18)} Inicio</button>${typeof gtabs=='function'?gtabs():''}<div class="card"><h2><span>${ic(i,26)}</span>${t}</h2>${body}</div>`};
 function go(v){view=v;render()}
 function render(){({home,pend,hor,idi,bib,cal})[view]()}
 
@@ -230,14 +230,14 @@ function addF(){const t=$('#ft').value.trim();if(!t)return;load('fr',[]).push({t
 let cy=new Date().getFullYear(),cm=new Date().getMonth(),sel=null;
 function cal(){
   const first=cfg.wk==0?new Date(cy,cm,1).getDay():(new Date(cy,cm,1).getDay()+6)%7,n=new Date(cy,cm+1,0).getDate(),t=new Date();
-  let cells=(cfg.wk==0?['D','L','M','X','J','V','S']:['L','M','X','J','V','S','D']).map(x=>`<div class="h">${x}</div>`).join('')+'<div></div>'.repeat(first);const all=[];
+  let cells=(cfg.wk==0?['D','L','M','X','J','V','S']:['L','M','X','J','V','S','D']).map(x=>`<div class="h">${typeof wl=='function'?wl(x):x}</div>`).join('')+'<div></div>'.repeat(first);const all=[];
   for(let d=1;d<=n;d++){const k=`${cy}-${pad(cm+1)}-${pad(d)}`,ev=evOn(cy,cm,d);ev.forEach(e=>all.push({...e,d}));
     cells+=`<div class="c ${t.getFullYear()==cy&&t.getMonth()==cm&&t.getDate()==d?'t':''} ${sel==k?'s':''}" onclick="sel='${k}';cal()">${d}${ev.length?`<i>${ev[0].tipo}</i>`:''}</div>`}
   shell('Calendario','cake',`<div class="row" style="justify-content:space-between;align-items:center"><button class="btn alt" onclick="mv(-1)">‹</button><b>${MESES[cm]} ${cy}</b><button class="btn alt" onclick="mv(1)">›</button></div>
   <div class="cal">${cells}</div>
   <div class="row" style="margin-top:14px"><input type="text" id="et" placeholder="${sel?'Evento para el '+sel.slice(8)+'/'+sel.slice(5,7):'Toca un día para añadir un evento'}"><select id="ety"><option>⭐</option><option>📌</option></select><button class="btn" onclick="addE()">Añadir</button></div>
-  <p class="mute">🎂 cumpleaños (se registran en Contactos) · ⭐ evento especial · 📌 recordatorio</p>
-  ${all.map(e=>`<div class="item"><span>${e.tipo} <b>${e.d}</b> — ${esc(e.title)}</span>${e.j<0?'<small class="mute">👤 Contactos</small>':`<button class="x" onclick="mem.cal.splice(${e.j},1);save('cal');cal()">✕</button>`}</div>`).join('')}`);
+  <div class="phr" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span style="flex:1">👤 <b>Contactos:</b> los cumpleaños aparecen solos. También se ven 🎓 entregas y ✅ pendientes con fecha.</span><button class="btn alt" onclick="go('per')">Ir a Contactos</button></div><p class="mute">⭐ evento especial · 📌 recordatorio</p>
+  ${all.map(e=>`<div class="item"><span>${e.tipo} <b>${e.d}</b> — ${esc(e.title)}</span>${e.j<0?'<small class="mute">'+(e.s||'👤 Contactos')+'</small>':`<button class="x" onclick="mem.cal.splice(${e.j},1);save('cal');cal()">✕</button>`}</div>`).join('')}`);
 }
 function mv(s){cm+=s;if(cm<0){cm=11;cy--}if(cm>11){cm=0;cy++}cal()}
 function addE(){const v=$('#et').value.trim();if(!v||!sel)return;load('cal',[]).push({date:sel,title:v,tipo:$('#ety').value});save('cal');cal()}
@@ -326,7 +326,7 @@ hab:'<path d="M20 4C9 4 4 9 4 15c0 1.500.4 2.800 1 4 2-5 6-8 11-9-4 2.500-7 6-8.
 not:'<path d="M5 3h14a2 2 0 012 2v9h-5a2 2 0 00-2 2v5H5a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M21 16l-5 5v-4a1 1 0 011-1z"/>',
 met:'<path fill-rule="evenodd" d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 4a6 6 0 110 12 6 6 0 010-12zm0 3.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5z"/>'});
 Object.assign(FILLED,{uni:1,hab:1,not:1,met:1});
-const LOC=()=>st.l=='en'?'en':'es';
+const LOC=()=>st.l||'es';
 let pref=ls.get('pref',{off:[],n:{}});pref.n=pref.n||{};
 const sv=()=>{mem.pref=pref;save('pref')};
 function render(){({home,pend,hor,idi,bib,cal,mus,aju,uni:uniV,hab:habV,not:notV,met:metV})[view]()}
@@ -453,7 +453,7 @@ const _ev=evOn;evOn=function(y,m,d){const k=`${y}-${pad(m+1)}-${pad(d)}`;return 
 let pf={col:[]},rF='Todas';
 const hue=s=>[...s].reduce((a,c)=>a+c.charCodeAt(0),0)*37%360;
 function pcs(){const e=$('#pcs');if(e)e.innerHTML=pf.col.map((c,i)=>`<i class="sw" title="Quitar" style="background:${c};width:22px;height:22px;cursor:pointer" onclick="pf.col.splice(${i},1);pcs()"></i>`).join('')}
-render=function(){({home,pend,hor,idi,bib,cal,mus,aju,per,pel,uni:uniV,hab:habV,not:notV,met:metV})[view]()};
+render=function(){({home,pend,hor,idi,bib,cal,mus,aju,per,pel:()=>pel(),uni:uniV,hab:habV,not:notV,met:metV})[view]()};
 
 /* Aviso de cumpleaños y hora */
 function aviso(){const g=$('.wg');if(!g)return;const L=[];load('per',[]).forEach(p=>{if(p.bd)L.push({n:p.n,...nextB(p.bd)})});load('cal',[]).filter(e=>e.tipo=='🎂').forEach(e=>L.push({n:e.title,...nextB('0-'+e.date.slice(5))}));
@@ -528,7 +528,7 @@ function aju(){const o=pref.off;
  const apB=`<div class="row">${[['auto','Automático'],['light','Claro'],['dark','Oscuro']].map(([k,n])=>`<span class="tab ${st.m==k?'on':''}" onclick="st.m='${k}';mem.theme=st;save('theme');applyT();aju()">${n}</span>`).join('')}</div><div class="row">${PAL.map(([n,h])=>`<span class="tab ${st.h==h?'on':''}" onclick="setH('${h}')"><i class="sw" style="background:${typeof h=='number'?`hsl(${h} 80% 62%)`:SW(h)}"></i>${n}</span>`).join('')}</div>`;
  const maB=`<div class="row">${Object.keys(MC).map(k=>`<span class="tab ${!mas.i&&mas.t==k?'on':''}" onclick="setMas('${k}')">${MC[k]}</span>`).join('')}</div><div class="row"><input type="text" id="mn" value="${esc(mas.n)}" placeholder="Nombre de tu mascota" onchange="mas.n=this.value.trim()||'Mochi';mem.mas=mas;save('mas')"></div><div class="row"><input type="file" accept="image/*" onchange="upM(this)">${mas.i?`<button class="btn alt" onclick="mas.i=null;mem.mas=mas;save('mas');aju()">Quitar mi imagen</button>`:''}</div><p class="mute">Puedes subir una imagen tuya y será tu mascota en el inicio.</p>`;
  const foB=`<div class="row"><input type="file" accept="image/*" onchange="upW(this)">${wp.i?`<button class="btn alt" onclick="noW()">Quitar fondo</button>`:''}</div>${wp.i?`<div class="row" style="align-items:center"><span class="mute">Suavizar fondo</span><input type="range" min="30" max="95" value="${Math.round(wp.o*100)}" oninput="setO(this.value)"></div>`:''}<p class="mute">Se ve detrás de toda la página y se guarda solo en este dispositivo.</p>`;
- const idB=`<div class="row">${[['es','Español'],['en','English']].map(([k,n])=>`<span class="tab ${(st.l||'es')==k?'on':''}" onclick="setL('${k}')">${n}</span>`).join('')}</div>`;
+ const idB=`<div class="row">${(typeof LGS!='undefined'?LGS:[['es','Español'],['en','English']]).map(([k,n])=>`<span class="tab ${(st.l||'es')==k?'on':''}" onclick="setL('${k}')">${n}</span>`).join('')}</div>`;
  shell('Ajustes','gear',`<div class="card" style="margin-bottom:10px;padding:12px 16px"><div class="item" style="border:0;padding:4px 0"><div class="bub" style="margin:0;width:46px;height:46px;flex:none">${ic('google',26)}</div><span><b id="an">Sin sesión iniciada</b><br><small class="mute" id="ae">Inicia sesión con Google para sincronizar tus datos entre dispositivos.</small></span><button class="btn" id="abtn" onclick="fbLogin()">Iniciar sesión con Google</button></div></div>`
  +acc('sec','Secciones',`<span id="seccnt">${secN()} de ${SECS.length} activas</span>`,secB)+acc('ini','Bloques del inicio','Pendiente rápido, Hoy, mascota, buscador…',inB)+acc('apa','Apariencia','Colores, decoración y música',apB+decoUI()+musUI())+acc('mas','Mascota','Elige tu compañero',maB)+acc('fon','Fondo de pantalla','Tu imagen de fondo',foB)+acc('idi','Idioma','Español o English',idB)+acc('ini2','Inicio y letra','Orden de bloques y tamaño de letra',iniUI())+acc('hor','Hora y calendario','Formato, zona horaria y semana',horUI())+acc('avi','Avisos','Cumpleaños en el inicio',aviUI())+acc('dat','Datos curiosos','Temas y tus propios datos',datUI())+acc('pri','Privacidad','PIN y contactos',priUI())+acc('cop','Copia de seguridad','Descargar o restaurar tus datos',bkUI()));
  renderAcct();
@@ -616,12 +616,20 @@ function dAdd(){const t=$('#dct').value.trim();if(!t)return;dt.own.push({c:$('#d
 function dDel(i){dt.own.splice(i,1);mem.dato=dt;save('dato');aju()}
 function datUI(){const cats=[...new Set([...FACTS.map(f=>f.c),...dt.own.map(o=>o.c)])];return `<p class="mute">Elige de qué temas quieres ver datos en el inicio (se muestra en «Bloques del inicio» si quieres ocultarlo del todo).</p>`+cats.map(c=>`<label class="item"><span>${esc(c)}</span><input type="checkbox" class="tg" data-c="${esc(c)}" ${dt.off.includes(c)?'':'checked'} onchange="dTg(this.dataset.c)"></label>`).join('')+`<h3 class="sh">Añade tus propios datos</h3><div class="row"><input type="text" id="dcc" placeholder="Tema (ej. Mis datos)"><input type="text" id="dch" placeholder="Palabra o título (opcional)"></div><div class="row"><input type="text" id="dct" placeholder="El dato…"><button class="btn" onclick="dAdd()">Añadir</button></div>`+dt.own.map((o,i)=>`<div class="item"><span><b>${esc(o.c)}</b> · ${esc(o.h||o.t).slice(0,40)}</span><button class="x" onclick="dDel(${i})">✕</button></div>`).join('')}
 /* películas y series */
-let pld={t:'',k:'Película',e:'Por ver'},plf='Todas',plMsg='';const PK=['Película','Serie','Anime','Documental'],PE=['Por ver','Viendo','Vista'];
-const pS=(j,k,v)=>{mem.pel[j][k]=v;save('pel');if(k=='e')pel()};
-function addPel(){const t=pld.t.trim();if(!t){plMsg='Escribe el título.';pel();return}let L=load('pel',[]);if(!Array.isArray(L))L=mem.pel=[];L.push({t,k:pld.k,e:pld.e,r:0,n:''});save('pel');pld.t='';plMsg='';pel()}
-const plCard=p=>`<div class="card"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><b>${esc(p.t)}</b><div><span class="badge">${esc(p.k)}</span></div></div><button class="x" title="Eliminar" onclick="mem.pel.splice(${p.j},1);save('pel');pel()">✕</button></div><div class="row" style="margin:8px 0 0;align-items:center"><select onchange="pS(${p.j},'e',this.value)">${PE.map(e=>`<option ${p.e==e?'selected':''}>${e}</option>`).join('')}</select><span style="font-size:1.4rem;color:var(--acc);cursor:pointer">${[1,2,3,4,5].map(i=>`<span onclick="pS(${p.j},'r',${p.r==i?0:i});pel()">${i<=(p.r||0)?'★':'☆'}</span>`).join('')}</span></div><input type="text" style="width:100%;margin-top:8px" placeholder="Tu opinión…" value="${esc(p.n||'')}" onchange="pS(${p.j},'n',this.value)"></div>`;
-function pel(){const L=load('pel',[]).map((p,j)=>({...p,j})).filter(p=>plf=='Todas'||p.e==plf);
- shell('Películas y series','film',`<div class="tabs">${['Todas',...PE].map(r=>`<span class="tab ${plf==r?'on':''}" onclick="plf='${r}';pel()">${r}</span>`).join('')}</div><div class="card" style="margin-bottom:14px"><div class="row" style="margin:0"><input type="text" placeholder="Título" value="${esc(pld.t)}" oninput="pld.t=this.value"><select onchange="pld.k=this.value">${PK.map(k=>`<option ${pld.k==k?'selected':''}>${k}</option>`).join('')}</select><select onchange="pld.e=this.value">${PE.map(k=>`<option ${pld.e==k?'selected':''}>${k}</option>`).join('')}</select><button class="btn" onclick="addPel()">Añadir</button></div><p class="ov" style="margin:8px 0 0">${esc(plMsg)}</p></div><div class="lg">${L.map(plCard).join('')||'<p class="mute">Guarda lo que quieres ver y califica lo que ya viste.</p>'}</div>`)}
+let pld={t:'',k:'Película',g:'',e:'Por ver'},plf='Todas',plk='Todos',plMsg='',plE=null;
+const PK=['Película','Serie','Anime','Documental'],PE=['Por ver','Viendo','Vista'],PG=['Acción','Aventura','Comedia','Drama','Romance','Terror','Suspenso','Fantasía','Ciencia ficción','Animación','Crimen','Otro'];
+const pS=(j,k,v)=>{mem.pel[j][k]=v;save('pel');if(k!='n'&&k!='p')pel()};
+const pOpt=(a,cur,ph)=>(ph?`<option value="">${ph}</option>`:'')+a.map(x=>`<option ${cur==x?'selected':''}>${x}</option>`).join('');
+function addPel(){const t=pld.t.trim();if(!t){plMsg='Escribe el título.';pel();return}let L=load('pel',[]);if(!Array.isArray(L))L=mem.pel=[];L.push({t,k:pld.k,g:pld.g,e:pld.e,r:0,n:'',p:''});save('pel');pld.t='';plMsg='';pel()}
+function plCard(p){const ed=plE===p.j,ser=p.k=='Serie'||p.k=='Anime';
+ const head=ed?`<div style="flex:1;min-width:0"><input type="text" style="width:100%" value="${esc(p.t)}" onchange="pS(${p.j},'t',this.value.trim()||'${'Sin título'}')"><div class="row" style="margin:6px 0 0"><select onchange="pS(${p.j},'k',this.value)">${pOpt(PK,p.k)}</select><select onchange="pS(${p.j},'g',this.value)">${pOpt(PG,p.g,'Género')}</select></div></div>`:`<div style="flex:1;min-width:0"><b>${esc(p.t)}</b><div><span class="badge">${esc(p.k)}</span>${p.g?` <span class="badge">${esc(p.g)}</span>`:''}</div></div>`;
+ return `<div class="card"><div style="display:flex;gap:6px;align-items:flex-start">${head}<button class="x" title="${ed?'Listo':'Editar'}" onclick="plE=${ed?'null':p.j};pel()">${ed?'✔️':'✏️'}</button><button class="x" title="Eliminar" onclick="mem.pel.splice(${p.j},1);save('pel');plE=null;pel()">✕</button></div>
+ <div class="row" style="margin:10px 0 0">${PE.map(e=>`<span class="tab ${p.e==e?'on':''}" onclick="pS(${p.j},'e','${e}')">${e}</span>`).join('')}</div>
+ <div style="font-size:1.4rem;color:var(--acc);cursor:pointer;margin-top:6px">${[1,2,3,4,5].map(i=>`<span onclick="pS(${p.j},'r',${p.r==i?0:i})">${i<=(p.r||0)?'★':'☆'}</span>`).join('')}</div>
+ ${ser?`<input type="text" style="width:100%;margin-top:6px" placeholder="Dónde vas (ej. T2 · E5)" value="${esc(p.p||'')}" onchange="pS(${p.j},'p',this.value)">`:''}
+ <input type="text" style="width:100%;margin-top:8px" placeholder="Tu opinión…" value="${esc(p.n||'')}" onchange="pS(${p.j},'n',this.value)"></div>`}
+function pel(){const all=load('pel',[]).map((p,j)=>({...p,j})),L=all.filter(p=>(plf=='Todas'||p.e==plf)&&(plk=='Todos'||p.k==plk)),cnt=e=>e=='Todas'?all.length:all.filter(p=>p.e==e).length;
+ shell('Películas y series','film',`<div class="tabs">${['Todas',...PE].map(r=>`<span class="tab ${plf==r?'on':''}" onclick="plf='${r}';pel()">${r} (${cnt(r)})</span>`).join('')}</div><div class="tabs">${['Todos',...PK].map(r=>`<span class="tab ${plk==r?'on':''}" onclick="plk='${r}';pel()">${r}</span>`).join('')}</div><div class="card" style="margin-bottom:14px"><div class="row" style="margin:0"><input type="text" placeholder="Título" value="${esc(pld.t)}" oninput="pld.t=this.value"><select onchange="pld.k=this.value">${pOpt(PK,pld.k)}</select><select onchange="pld.g=this.value">${pOpt(PG,pld.g,'Género')}</select><select onchange="pld.e=this.value">${pOpt(PE,pld.e)}</select><button class="btn" onclick="addPel()">Añadir</button></div><p class="ov" style="margin:8px 0 0">${esc(plMsg)}</p></div><div class="lg">${L.map(plCard).join('')||'<p class="mute">Guarda lo que quieres ver, marca lo que estás viendo y califica lo que ya viste.</p>'}</div>`)}
 /* privacidad y respaldo */
 const pinH=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
 function setPin(){const v=$('#pin').value.trim(),m=$('#pinm');if(!/^\d{4,8}$/.test(v)){m.textContent='El PIN debe tener de 4 a 8 números.';return}ls.set('pin',pinH(v));sessionStorage.setItem('unl:'+NS,1);m.textContent='PIN guardado en este dispositivo.'}
@@ -645,6 +653,213 @@ function ftUI(){if(!$('#fall')){const l=document.createElement('link');l.id='fal
 const _ad=applyDeco;applyDeco=function(){_ad();const e=$('#dst'),s=dc.s||16;if(e)e.textContent+=`html{font-size:${s}px}body{font-size:${s}px}`};
 const _h2=home;home=function(){_h2();dato();ordH()};
 applyDeco();lockUI();render();
+</script>
+<script>
+/* ===== v10: más idiomas para traducir la página ===== */
+const LGS=[['es','Español'],['en','English'],['de','Deutsch'],['it','Italiano'],['fr','Français'],['tl','Tagalog'],['ar','العربية'],['ru','Русский']];
+const LK="Buenos días|Buenas tardes|Buenas noches|Hola|Pendientes|Horario|Idiomas|Biblioteca|Calendario|Música|Universidad|Hábitos|Notas rápidas|Metas de ahorro|Metas|Ajustes|Inicio|Frase para hoy|Hoy|Añadir|Guardar|Cancelar|Contactos|Apariencia|Mascota|Fondo de pantalla|Secciones|Privacidad|Avisos|Copia de seguridad|Datos curiosos|Dato curioso|Películas y series|Familia|Amigos|Claro|Oscuro|Automático|Teléfono|Idioma|Vocabulario|Libros|Nueva tarea…|Hechas|Sin fecha|Buscar|Bloques del inicio|Hora y calendario|Tamaño de letra|Todas".split('|');
+const LD={
+de:"Guten Morgen|Guten Tag|Guten Abend|Hallo|Aufgaben|Stundenplan|Sprachen|Bibliothek|Kalender|Musik|Universität|Gewohnheiten|Schnellnotizen|Sparziele|Ziele|Einstellungen|Start|Zitat des Tages|Heute|Hinzufügen|Speichern|Abbrechen|Kontakte|Erscheinungsbild|Maskottchen|Hintergrundbild|Bereiche|Datenschutz|Hinweise|Datensicherung|Wissenswertes|Wissenswertes|Filme und Serien|Familie|Freunde|Hell|Dunkel|Automatisch|Telefon|Sprache|Vokabeln|Bücher|Neue Aufgabe…|Erledigt|Ohne Datum|Suchen|Startseiten-Blöcke|Uhrzeit und Kalender|Schriftgröße|Alle",
+it:"Buongiorno|Buon pomeriggio|Buonasera|Ciao|Da fare|Orario|Lingue|Biblioteca|Calendario|Musica|Università|Abitudini|Note rapide|Obiettivi di risparmio|Obiettivi|Impostazioni|Home|Frase del giorno|Oggi|Aggiungi|Salva|Annulla|Contatti|Aspetto|Mascotte|Sfondo|Sezioni|Privacy|Avvisi|Backup|Curiosità|Curiosità|Film e serie|Famiglia|Amici|Chiaro|Scuro|Automatico|Telefono|Lingua|Vocabolario|Libri|Nuova attività…|Completate|Senza data|Cerca|Blocchi della home|Ora e calendario|Dimensione del testo|Tutte",
+fr:"Bonjour|Bon après-midi|Bonsoir|Salut|À faire|Emploi du temps|Langues|Bibliothèque|Calendrier|Musique|Université|Habitudes|Notes rapides|Objectifs d’épargne|Objectifs|Paramètres|Accueil|Citation du jour|Aujourd’hui|Ajouter|Enregistrer|Annuler|Contacts|Apparence|Mascotte|Fond d’écran|Sections|Confidentialité|Alertes|Sauvegarde|Anecdotes|Anecdote|Films et séries|Famille|Amis|Clair|Sombre|Automatique|Téléphone|Langue|Vocabulaire|Livres|Nouvelle tâche…|Terminées|Sans date|Rechercher|Blocs de l’accueil|Heure et calendrier|Taille du texte|Toutes",
+tl:"Magandang umaga|Magandang hapon|Magandang gabi|Kumusta|Mga gagawin|Iskedyul|Mga wika|Aklatan|Kalendaryo|Musika|Unibersidad|Mga gawi|Mabilisang tala|Mga layunin sa pag-iipon|Mga layunin|Mga setting|Home|Kasabihan ngayon|Ngayon|Idagdag|I-save|Kanselahin|Mga contact|Hitsura|Maskot|Wallpaper|Mga seksyon|Privacy|Mga paalala|Backup|Mga kawili-wiling datos|Kawili-wiling datos|Mga pelikula at serye|Pamilya|Mga kaibigan|Maliwanag|Madilim|Awtomatiko|Telepono|Wika|Bokabularyo|Mga aklat|Bagong gawain…|Tapos na|Walang petsa|Maghanap|Mga bloke ng home|Oras at kalendaryo|Laki ng titik|Lahat",
+ar:"صباح الخير|طاب يومك|مساء الخير|مرحبًا|المهام|الجدول|اللغات|المكتبة|التقويم|الموسيقى|الجامعة|العادات|ملاحظات سريعة|أهداف الادخار|الأهداف|الإعدادات|الرئيسية|اقتباس اليوم|اليوم|إضافة|حفظ|إلغاء|جهات الاتصال|المظهر|الشخصية المرافقة|خلفية الشاشة|الأقسام|الخصوصية|التنبيهات|النسخ الاحتياطي|معلومات شيقة|معلومة شيقة|أفلام ومسلسلات|العائلة|الأصدقاء|فاتح|داكن|تلقائي|الهاتف|اللغة|المفردات|الكتب|مهمة جديدة…|المنجزة|بلا تاريخ|بحث|كتل الرئيسية|الوقت والتقويم|حجم الخط|الكل",
+ru:"Доброе утро|Добрый день|Добрый вечер|Привет|Дела|Расписание|Языки|Библиотека|Календарь|Музыка|Университет|Привычки|Быстрые заметки|Цели накоплений|Цели|Настройки|Главная|Цитата дня|Сегодня|Добавить|Сохранить|Отмена|Контакты|Оформление|Талисман|Обои|Разделы|Конфиденциальность|Уведомления|Резервная копия|Интересные факты|Интересный факт|Фильмы и сериалы|Семья|Друзья|Светлая|Тёмная|Автоматически|Телефон|Язык|Словарь|Книги|Новая задача…|Выполнено|Без даты|Искать|Блоки главной|Время и календарь|Размер шрифта|Все"};
+const LP={};
+function lPairs(l){if(LP[l])return LP[l];const v=LD[l].split('|'),P=LK.map((k,i)=>[k,v[i]]),cap=s=>l=='ar'?s:s.charAt(0).toLocaleUpperCase(l)+s.slice(1);
+ try{DAYS.forEach((d,i)=>P.push([d,cap(new Date(2021,0,4+i).toLocaleDateString(l,{weekday:'long'}))]));MESES.forEach((m,i)=>P.push([m,cap(new Date(2021,i,1).toLocaleDateString(l,{month:'long'}))]))}catch(e){}
+ return LP[l]=P.sort((a,b)=>b[0].length-a[0].length)}
+const lTw=(P,v)=>{let c=v;for(const [a,b] of P)if(c.includes(a))c=c.split(a).join(b);return c};
+tr=function(){const l=st.l;if(!l||l=='es'||!$('#app'))return;const P=l=='en'?EN:LD[l]?lPairs(l):null;if(!P)return;
+ const w=document.createTreeWalker($('#app'),NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){if(n.parentNode.tagName=='TEXTAREA')continue;const c=lTw(P,n.nodeValue);if(c!==n.nodeValue)n.nodeValue=c}
+ document.querySelectorAll('#app [placeholder]').forEach(e=>{const c=lTw(P,e.placeholder);if(c!==e.placeholder)e.placeholder=c})};
+const lDir=l=>{document.documentElement.lang=l||'es';document.documentElement.dir=l=='ar'?'rtl':'ltr'};
+setL=function(l){st.l=l;mem.theme=st;save('theme');lDir(l);render()};
+lDir(st.l);
+</script>
+<script>
+/* ===== v2: secciones agrupadas, agenda unificada e Inspiración ===== */
+document.head.insertAdjacentHTML('beforeend','<style>.tile small{display:block;margin-top:2px;font-size:.75rem;line-height:1.25}</style>');
+const GR=[['g_est','uni','Estudio',['uni','hor','idi']],['g_dia','check','Mi día',['pend','cal','hab']],['g_per','user','Personal',['not','met','per']],['g_oc','film','Ocio',['bib','mus','pel']]];
+const gNm=k=>pref.n[k]||(SECS.find(s=>s[0]==k)||[,,k])[2],gAct=g=>g[3].filter(k=>!pref.off.includes(k));
+function gtabs(){const g=GR.find(x=>x[3].includes(view));if(!g)return'';const a=gAct(g);if(a.length<2)return'';
+ return `<div class="tabs" style="margin-bottom:10px"><b class="mute" style="align-self:center;margin-right:2px">${g[2]}</b>${a.map(k=>`<span class="tab ${view==k?'on':''}" onclick="go('${k}')">${esc(gNm(k))}</span>`).join('')}</div>`}
+function grpTiles(){const gr=$('.grid');if(!gr)return;
+ gr.innerHTML=GR.map(g=>{const a=gAct(g);if(!a.length)return'';return `<div class="tile" onclick="go('${a[0]}')"><div class="bub">${ic(g[1],28)}</div><b>${g[2]}</b><small>${a.map(gNm).map(esc).join(' · ')}</small></div>`}).join('')}
+/* agenda: el calendario y «Hoy» también muestran entregas y pendientes con fecha */
+const _ev2=evOn;evOn=function(y,m,d){const k=`${y}-${pad(m+1)}-${pad(d)}`,r=_ev2(y,m,d);
+ if(!pref.off.includes('uni'))load('uni',[]).filter(x=>x.k=='e'&&x.f==k).forEach(x=>r.push({date:k,title:x.t+(x.m?' · '+x.m:''),tipo:'🎓',j:-1,s:'🎓 Universidad'}));
+ if(!pref.off.includes('pend'))load('pend',[]).filter(x=>!x.d&&x.f==k).forEach(x=>r.push({date:k,title:x.t+(x.h?' · '+x.h:''),tipo:'✅',j:-1,s:'✅ Pendientes'}));
+ return r};
+/* Inspiración: Frase · Dato · Viendo ahora en una sola tarjeta */
+let iT=null;
+function inspTabs(){const o=pref.off,T=[];if(!o.includes('w3'))T.push(['f','Frase']);if(!o.includes('dc'))T.push(['d','Dato']);if(!o.includes('pel')&&load('pel',[]).some(p=>p.e=='Viendo'||p.e=='Por ver'))T.push(['v','Viendo ahora']);return T}
+function inspPel(j,e){load('pel',[])[j].e=e;save('pel');home()}
+function insp(){const w=$('.wg');if(!w)return;
+ const c3=[...w.children].find(c=>c.querySelector('h3')&&c.querySelector('h3').textContent.trim().startsWith('Frase'));if(c3)c3.remove();
+ const T=inspTabs(),o=$('#dcard');if(!T.length){if(o)o.remove();return}
+ if(!T.some(t=>t[0]==iT))iT=T[0][0];let b='';
+ if(iT=='f'){const F=load('fr',[]),f=F.length?F[Math.floor(new Date()/864e5)%F.length]:null;
+  b=f?`<div class="q" style="cursor:pointer" onclick="go('bib');btab='fr';bib()">${esc(f.t)}</div><div class="mute" style="margin-top:4px">${esc(f.b||'')}</div>`:'<span class="mute">Guarda frases de tus libros y aparecerán aquí.</span>'}
+ if(iT=='d'){const pool=FACTS.concat(dt.own).filter(f=>!dt.off.includes(f.c));
+  if(!pool.length)b='<span class="mute">Activa algún tema en Ajustes → Datos curiosos.</span>';
+  else{const f=pool[(Math.floor(Date.now()/864e5)+dOff)%pool.length];b=`<div style="cursor:pointer" onclick="dOff++;insp()"><div class="mute" style="font-size:.8rem">💡 ${esc(f.c)}</div>${f.h?`<div style="font-weight:700;font-size:1.15rem">${esc(f.h)}</div>`:''}<div>${esc(f.t)}</div><div class="mute" style="margin-top:6px;font-size:.8rem">Toca para ver otro dato</div></div>`}}
+ if(iT=='v'){const L=load('pel',[]).map((p,j)=>({...p,j})),p=L.find(x=>x.e=='Viendo')||L.find(x=>x.e=='Por ver');
+  b=p?`<div style="font-weight:700;font-size:1.1rem">${esc(p.t)}</div><div><span class="badge">${esc(p.k)}</span>${p.g?` <span class="badge">${esc(p.g)}</span>`:''}${p.p?` <span class="badge">${esc(p.p)}</span>`:''}</div><div class="row" style="margin:8px 0 0"><button class="btn" onclick="inspPel(${p.j},'${p.e=='Viendo'?'Vista':'Viendo'}')">${p.e=='Viendo'?'Marcar como vista':'Empezar a verla'}</button><button class="btn alt" onclick="go('pel')">Ver lista</button></div>`:''}
+ const h=`<div class="card" id="dcard" style="margin-bottom:12px"><div class="tabs" style="margin-bottom:8px">${T.map(([k,n])=>`<span class="tab ${iT==k?'on':''}" onclick="iT='${k}';insp()">${n}</span>`).join('')}</div>${b}</div>`;
+ if(o)o.outerHTML=h;else{w.insertAdjacentHTML('beforebegin',h);if(typeof ordH=='function')ordH()}}
+const _h3=home;home=function(){_h3();insp();grpTiles()};
+/* textos nuevos en los demás idiomas */
+const LX="Estudio de idiomas|Estudio|Mi día|Personal|Ocio|Viendo ahora|Frase|Dato".split('|'),LXD={de:"Sprachstudium|Studium|Mein Tag|Persönlich|Freizeit|Gerade dabei|Zitat|Fakt",it:"Studio delle lingue|Studio|La mia giornata|Personale|Tempo libero|In corso|Frase|Curiosità",fr:"Étude des langues|Études|Ma journée|Perso|Loisirs|En cours|Citation|Anecdote",tl:"Pag-aaral ng wika|Pag-aaral|Ang aking araw|Personal|Libangan|Pinapanood|Kasabihan|Datos",ar:"دراسة اللغات|الدراسة|يومي|شخصي|ترفيه|أشاهده الآن|اقتباس|معلومة",ru:"Изучение языков|Учёба|Мой день|Личное|Досуг|Смотрю|Цитата|Факт"};
+if(typeof LK!='undefined'){LK.push(...LX);for(const l in LXD)LD[l]+='|'+LXD[l]}
+home&&render();
+</script>
+<script>
+/* ===== v11: traducción en una sola pasada, sin repetir y con muchos más textos ===== */
+const LN=`Sin tareas aún|No tasks yet|Noch keine Aufgaben|Nessuna attività ancora|Aucune tâche pour l’instant|Wala pang gagawin|لا مهام بعد|Пока нет задач
+Día libre|Free day|Freier Tag|Giorno libero|Jour libre|Libreng araw|يوم فارغ|Свободный день
+¡Todo al día!|All caught up!|Alles erledigt!|Tutto in ordine!|Tout est à jour !|Tapos na lahat!|كل شيء منجز!|Всё сделано!
+Nada pendiente. ¡Todo al día!|Nothing pending. All caught up!|Nichts offen. Alles erledigt!|Niente in sospeso. Tutto in ordine!|Rien en attente. Tout est à jour !|Walang nakabinbin. Tapos na lahat!|لا شيء معلّق. كل شيء منجز!|Ничего не ожидает. Всё сделано!
+Guardado solo en este dispositivo|Saved only on this device|Nur auf diesem Gerät gespeichert|Salvato solo su questo dispositivo|Enregistré uniquement sur cet appareil|Naka-save lang sa device na ito|محفوظ على هذا الجهاز فقط|Сохранено только на этом устройстве
+Sincronizado con tu cuenta de Google|Synced with your Google account|Mit deinem Google-Konto synchronisiert|Sincronizzato con il tuo account Google|Synchronisé avec ton compte Google|Naka-sync sa iyong Google account|متزامن مع حسابك في Google|Синхронизировано с вашим аккаунтом Google
+Anota un pendiente rápido y pulsa Enter…|Add a quick to-do and press Enter…|Schnelle Aufgabe notieren und Enter drücken…|Annota un’attività rapida e premi Invio…|Note une tâche rapide et appuie sur Entrée…|Magtala ng mabilis na gagawin at pindutin ang Enter…|دوّن مهمة سريعة واضغط Enter…|Запишите быстрое дело и нажмите Enter…
+Guarda frases de tus libros y aparecerán aquí.|Save quotes from your books and they will appear here.|Speichere Zitate aus deinen Büchern, dann erscheinen sie hier.|Salva frasi dai tuoi libri e appariranno qui.|Enregistre des citations de tes livres et elles apparaîtront ici.|I-save ang mga sipi mula sa iyong mga aklat at lalabas dito.|احفظ اقتباسات من كتبك وستظهر هنا.|Сохраняйте цитаты из книг, и они появятся здесь.
+Tócame|Tap me|Tipp mich an|Toccami|Touche-moi|Pindutin mo ako|المسني|Нажми на меня
+Claro / oscuro|Light / dark|Hell / dunkel|Chiaro / scuro|Clair / sombre|Maliwanag / madilim|فاتح / داكن|Светлая / тёмная
+Toca un día para añadir un evento|Tap a day to add an event|Tippe auf einen Tag, um ein Ereignis hinzuzufügen|Tocca un giorno per aggiungere un evento|Touche un jour pour ajouter un événement|Pindutin ang isang araw para magdagdag ng kaganapan|المس يومًا لإضافة حدث|Нажмите на день, чтобы добавить событие
+Ir a Contactos|Go to Contacts|Zu Kontakten|Vai a Contatti|Aller aux contacts|Pumunta sa Mga contact|الانتقال إلى جهات الاتصال|Перейти к контактам
+los cumpleaños aparecen solos. También se ven 🎓 entregas y ✅ pendientes con fecha.|birthdays show up automatically. You will also see 🎓 deadlines and ✅ dated to-dos.|Geburtstage erscheinen automatisch. Auch 🎓 Abgaben und ✅ Aufgaben mit Datum werden angezeigt.|i compleanni appaiono da soli. Vedi anche 🎓 scadenze e ✅ attività con data.|les anniversaires apparaissent tout seuls. Tu vois aussi les 🎓 rendus et les ✅ tâches datées.|awtomatikong lumalabas ang mga kaarawan. Makikita rin ang 🎓 mga deadline at ✅ mga gagawin na may petsa.|تظهر أعياد الميلاد تلقائيًا. وتظهر أيضًا 🎓 المواعيد النهائية و✅ المهام ذات التاريخ.|дни рождения появляются сами. Также видны 🎓 сроки сдачи и ✅ дела с датой.
+evento especial|special event|besonderes Ereignis|evento speciale|événement spécial|espesyal na kaganapan|حدث خاص|особое событие
+recordatorio|reminder|Erinnerung|promemoria|rappel|paalala|تذكير|напоминание
+Buscar en…|Search in…|Suchen in…|Cerca in…|Rechercher dans…|Maghanap sa…|ابحث في…|Искать в…
+Aún no hay playlists guardadas.|No playlists saved yet.|Noch keine Playlists gespeichert.|Nessuna playlist salvata.|Aucune playlist enregistrée.|Wala pang naka-save na playlist.|لا توجد قوائم تشغيل محفوظة بعد.|Плейлистов пока нет.
+Añade un hábito y marca cada día que lo cumplas.|Add a habit and tick each day you do it.|Füge eine Gewohnheit hinzu und hake jeden Tag ab, an dem du sie schaffst.|Aggiungi un’abitudine e segna ogni giorno in cui la rispetti.|Ajoute une habitude et coche chaque jour où tu la tiens.|Magdagdag ng gawi at markahan ang bawat araw na nagawa mo ito.|أضف عادة وضع علامة كل يوم تلتزم به.|Добавьте привычку и отмечайте каждый день, когда выполняете её.
+Crea una meta y ve avanzar la barra con cada abono.|Create a goal and watch the bar fill with each deposit.|Lege ein Ziel an und sieh den Balken mit jeder Einzahlung wachsen.|Crea un obiettivo e guarda la barra avanzare a ogni versamento.|Crée un objectif et regarde la barre avancer à chaque versement.|Gumawa ng layunin at panoorin ang usad ng bar sa bawat dagdag.|أنشئ هدفًا وشاهد الشريط يتقدم مع كل إيداع.|Создайте цель и смотрите, как полоса растёт с каждым взносом.
+Añade a tu familia, amigos y compañeros: su cumpleaños aparece solo en el calendario.|Add your family, friends and classmates: their birthdays show up in the calendar on their own.|Füge Familie, Freunde und Mitstudierende hinzu: Ihre Geburtstage erscheinen automatisch im Kalender.|Aggiungi famiglia, amici e compagni: il loro compleanno appare da solo nel calendario.|Ajoute ta famille, tes amis et tes camarades : leur anniversaire apparaît tout seul dans le calendrier.|Idagdag ang pamilya, mga kaibigan at kaklase: kusang lalabas ang kaarawan nila sa kalendaryo.|أضف عائلتك وأصدقاءك وزملاءك: يظهر عيد ميلادهم تلقائيًا في التقويم.|Добавьте семью, друзей и одногруппников: их дни рождения появятся в календаре сами.
+Nombre de tu mascota|Your mascot’s name|Name deines Maskottchens|Nome della tua mascotte|Nom de ta mascotte|Pangalan ng iyong maskot|اسم شخصيتك المرافقة|Имя вашего талисмана
+Nombre de la materia|Subject name|Name des Fachs|Nome della materia|Nom de la matière|Pangalan ng asignatura|اسم المادة|Название предмета
+Nombre de la playlist|Playlist name|Name der Playlist|Nome della playlist|Nom de la playlist|Pangalan ng playlist|اسم قائمة التشغيل|Название плейлиста
+Nombre|Name|Name|Nome|Nom|Pangalan|الاسم|Имя
+Cumpleaños cercanos|Upcoming birthdays|Bevorstehende Geburtstage|Prossimi compleanni|Prochains anniversaires|Mga paparating na kaarawan|أعياد ميلاد قريبة|Ближайшие дни рождения
+Cumpleaños en el inicio|Birthdays on the home screen|Geburtstage auf dem Start|Compleanni nella home|Anniversaires à l’accueil|Mga kaarawan sa home|أعياد الميلاد في الرئيسية|Дни рождения на главной
+Cumpleaños|Birthday|Geburtstag|Compleanno|Anniversaire|Kaarawan|عيد الميلاد|День рождения
+Por ver|To watch|Noch ansehen|Da vedere|À voir|Papanoorin|للمشاهدة|Хочу посмотреть
+Viendo|Watching|Gerade am Schauen|In visione|En cours|Pinapanood|أشاهد الآن|Смотрю
+Vista|Watched|Gesehen|Vista|Vu|Napanood na|شاهدتها|Просмотрено
+Todos los idiomas|All languages|Alle Sprachen|Tutte le lingue|Toutes les langues|Lahat ng wika|كل اللغات|Все языки
+Todos|All|Alle|Tutti|Tous|Lahat|الكل|Все
+Película|Movie|Film|Film|Film|Pelikula|فيلم|Фильм
+Serie|Series|Serie|Serie|Série|Serye|مسلسل|Сериал
+Anime|Anime|Anime|Anime|Anime|Anime|أنمي|Аниме
+Documental|Documentary|Dokumentation|Documentario|Documentaire|Dokumentaryo|وثائقي|Документальный
+Género|Genre|Genre|Genere|Genre|Genre|النوع|Жанр
+Acción|Action|Action|Azione|Action|Aksyon|أكشن|Боевик
+Aventura|Adventure|Abenteuer|Avventura|Aventure|Pakikipagsapalaran|مغامرة|Приключения
+Comedia|Comedy|Komödie|Commedia|Comédie|Komedya|كوميديا|Комедия
+Drama|Drama|Drama|Dramma|Drame|Drama|دراما|Драма
+Romance|Romance|Romanze|Romantico|Romance|Romansa|رومانسي|Мелодрама
+Terror|Horror|Horror|Horror|Horreur|Katatakutan|رعب|Ужасы
+Suspenso|Thriller|Thriller|Thriller|Suspense|Suspense|تشويق|Триллер
+Fantasía|Fantasy|Fantasy|Fantasy|Fantastique|Pantasya|خيال|Фэнтези
+Ciencia ficción|Sci-fi|Science-Fiction|Fantascienza|Science-fiction|Agham-kathang isip|خيال علمي|Фантастика
+Animación|Animation|Animation|Animazione|Animation|Animasyon|رسوم متحركة|Анимация
+Crimen|Crime|Krimi|Crimine|Policier|Krimen|جريمة|Криминал
+Otros|Others|Sonstige|Altri|Autres|Iba pa|أخرى|Другие
+Otro|Other|Sonstiges|Altro|Autre|Iba pa|أخرى|Другое
+Trabajo|Work|Arbeit|Lavoro|Travail|Trabaho|العمل|Работа
+Dónde vas|Where you are|Wo du bist|A che punto sei|Où tu en es|Hanggang saan ka na|أين وصلت|Где вы остановились
+Tu opinión…|Your opinion…|Deine Meinung…|La tua opinione…|Ton avis…|Ang opinyon mo…|رأيك…|Ваше мнение…
+Editar contacto|Edit contact|Kontakt bearbeiten|Modifica contatto|Modifier le contact|I-edit ang contact|تعديل جهة الاتصال|Изменить контакт
+Nuevo contacto|New contact|Neuer Kontakt|Nuovo contatto|Nouveau contact|Bagong contact|جهة اتصال جديدة|Новый контакт
+Guardar contacto|Save contact|Kontakt speichern|Salva contatto|Enregistrer le contact|I-save ang contact|حفظ جهة الاتصال|Сохранить контакт
+Guardar cambios|Save changes|Änderungen speichern|Salva modifiche|Enregistrer les modifications|I-save ang mga pagbabago|حفظ التغييرات|Сохранить изменения
+Guardar una frase|Save a quote|Zitat speichern|Salva una frase|Enregistrer une citation|Mag-save ng sipi|حفظ اقتباس|Сохранить цитату
+Guardar PIN|Save PIN|PIN speichern|Salva PIN|Enregistrer le PIN|I-save ang PIN|حفظ الرمز|Сохранить PIN
+Editar|Edit|Bearbeiten|Modifica|Modifier|I-edit|تعديل|Изменить
+Eliminar del librero|Remove from shelf|Aus dem Regal entfernen|Rimuovi dalla libreria|Retirer de la bibliothèque|Alisin sa istante|إزالة من الرف|Убрать с полки
+Eliminar|Delete|Löschen|Elimina|Supprimer|Burahin|حذف|Удалить
+Principiante|Beginner|Anfänger|Principiante|Débutant|Baguhan|مبتدئ|Начальный
+Básico|Elementary|Grundkenntnisse|Elementare|Élémentaire|Pangunahin|أساسي|Базовый
+Intermedio alto|Upper intermediate|Gehobene Mittelstufe|Intermedio superiore|Intermédiaire supérieur|Mataas na panggitna|فوق المتوسط|Выше среднего
+Intermedio|Intermediate|Mittelstufe|Intermedio|Intermédiaire|Panggitna|متوسط|Средний
+Avanzado|Advanced|Fortgeschritten|Avanzato|Avancé|Abanse|متقدم|Продвинутый
+Maestría|Mastery|Meisterschaft|Padronanza|Maîtrise|Dalubhasa|إتقان|Мастерство
+Tareas con fecha y hora|Tasks with date and time|Aufgaben mit Datum und Uhrzeit|Attività con data e ora|Tâches avec date et heure|Mga gawain na may petsa at oras|مهام بتاريخ ووقت|Задачи с датой и временем
+Horario semanal de actividades|Weekly activity schedule|Wochenplan der Aktivitäten|Orario settimanale delle attività|Emploi du temps hebdomadaire|Lingguhang iskedyul ng mga gawain|جدول الأنشطة الأسبوعي|Недельное расписание дел
+Seguimiento de tus hábitos|Track your habits|Verfolge deine Gewohnheiten|Monitora le tue abitudini|Suivi de tes habitudes|Subaybayan ang iyong mga gawi|متابعة عاداتك|Отслеживание привычек
+Tus metas|Your goals|Deine Ziele|I tuoi obiettivi|Tes objectifs|Ang iyong mga layunin|أهدافك|Ваши цели
+elementos|items|Einträge|elementi|éléments|aytem|عناصر|элементов
+elemento|item|Eintrag|elemento|élément|aytem|عنصر|элемент
+Renombrar|Rename|Umbenennen|Rinomina|Renommer|Palitan ang pangalan|إعادة تسمية|Переименовать
+Buscador|Search bar|Suchleiste|Barra di ricerca|Barre de recherche|Search bar|شريط البحث|Строка поиска
+Colores, decoración y música|Colors, decoration and music|Farben, Dekoration und Musik|Colori, decorazioni e musica|Couleurs, décoration et musique|Mga kulay, dekorasyon at musika|الألوان والزخرفة والموسيقى|Цвета, украшения и музыка
+Fondo decorativo|Decorative background|Dekorativer Hintergrund|Sfondo decorativo|Arrière-plan décoratif|Dekoratibong background|خلفية زخرفية|Декоративный фон
+Ninguno|None|Keiner|Nessuno|Aucun|Wala|لا شيء|Нет
+Puntos|Dots|Punkte|Punti|Points|Mga tuldok|نقاط|Точки
+Cuadrícula|Grid|Raster|Griglia|Grille|Grid|شبكة|Сетка
+Cuaderno|Notebook|Notizbuch|Quaderno|Cahier|Kuwaderno|دفتر|Тетрадь
+Tipografía|Font|Schriftart|Carattere|Police|Font|الخط|Шрифт
+Predeterminada|Default|Standard|Predefinito|Par défaut|Default|الافتراضي|По умолчанию
+Esquinas|Corners|Ecken|Angoli|Coins|Mga sulok|الزوايا|Углы
+Música de fondo|Background music|Hintergrundmusik|Musica di sottofondo|Musique de fond|Musika sa background|موسيقى الخلفية|Фоновая музыка
+Activar música|Turn on music|Musik einschalten|Attiva la musica|Activer la musique|Buksan ang musika|تشغيل الموسيقى|Включить музыку
+Volumen|Volume|Lautstärke|Volume|Volume|Lakas ng tunog|مستوى الصوت|Громкость
+Elige tu compañero|Choose your companion|Wähle deinen Begleiter|Scegli il tuo compagno|Choisis ton compagnon|Piliin ang iyong kasama|اختر رفيقك|Выберите компаньона
+Tu imagen de fondo|Your background image|Dein Hintergrundbild|La tua immagine di sfondo|Ton image de fond|Ang iyong background image|صورة خلفيتك|Ваше фоновое изображение
+Español o English|Choose the page language|Seitensprache wählen|Scegli la lingua della pagina|Choisis la langue de la page|Piliin ang wika ng pahina|اختر لغة الصفحة|Выберите язык страницы
+Inicio y letra|Home and text|Start und Schrift|Home e testo|Accueil et texte|Home at titik|الرئيسية والخط|Главная и шрифт
+Orden de bloques y tamaño de letra|Block order and text size|Reihenfolge der Blöcke und Schriftgröße|Ordine dei blocchi e dimensione del testo|Ordre des blocs et taille du texte|Ayos ng mga bloke at laki ng titik|ترتيب الكتل وحجم الخط|Порядок блоков и размер шрифта
+Orden de los bloques|Block order|Reihenfolge der Blöcke|Ordine dei blocchi|Ordre des blocs|Ayos ng mga bloke|ترتيب الكتل|Порядок блоков
+Pequeña|Small|Klein|Piccola|Petite|Maliit|صغير|Маленький
+Normal|Normal|Normal|Normale|Normale|Normal|عادي|Обычный
+Grande|Large|Groß|Grande|Grande|Malaki|كبير|Большой
+Muy grande|Extra large|Sehr groß|Molto grande|Très grande|Napakalaki|كبير جدًا|Очень большой
+Formato, zona horaria y semana|Format, time zone and week|Format, Zeitzone und Woche|Formato, fuso orario e settimana|Format, fuseau horaire et semaine|Format, time zone at linggo|الصيغة والمنطقة الزمنية والأسبوع|Формат, часовой пояс и неделя
+Formato de hora|Time format|Zeitformat|Formato dell’ora|Format de l’heure|Format ng oras|صيغة الوقت|Формат времени
+12 horas|12-hour|12 Stunden|12 ore|12 heures|12 oras|12 ساعة|12 часов
+24 horas|24-hour|24 Stunden|24 ore|24 heures|24 oras|24 ساعة|24 часа
+Zona horaria|Time zone|Zeitzone|Fuso orario|Fuseau horaire|Time zone|المنطقة الزمنية|Часовой пояс
+La semana empieza en|The week starts on|Die Woche beginnt am|La settimana inizia di|La semaine commence le|Nagsisimula ang linggo sa|يبدأ الأسبوع يوم|Неделя начинается с
+Avisar cumpleaños en el inicio|Show birthday alerts on the home screen|Geburtstage auf dem Start anzeigen|Mostra i compleanni nella home|Afficher les anniversaires à l’accueil|Ipakita ang mga kaarawan sa home|عرض أعياد الميلاد في الرئيسية|Показывать дни рождения на главной
+Avisar con|Alert me|Erinnern|Avvisa|Prévenir|Ipaalala|التنبيه قبل|Напоминать за
+días|days|Tage|giorni|jours|araw|أيام|дней
+día|day|Tag|giorno|jour|araw|يوم|день
+Temas y tus propios datos|Topics and your own facts|Themen und deine eigenen Fakten|Temi e i tuoi dati|Thèmes et tes propres anecdotes|Mga paksa at sarili mong datos|المواضيع ومعلوماتك الخاصة|Темы и ваши факты
+Añade tus propios datos|Add your own facts|Füge eigene Fakten hinzu|Aggiungi i tuoi dati|Ajoute tes propres anecdotes|Magdagdag ng sarili mong datos|أضف معلوماتك الخاصة|Добавьте свои факты
+PIN y contactos|PIN and contacts|PIN und Kontakte|PIN e contatti|PIN et contacts|PIN at mga contact|الرمز وجهات الاتصال|PIN и контакты
+Mostrar la sección Contactos|Show the Contacts section|Bereich Kontakte anzeigen|Mostra la sezione Contatti|Afficher la section Contacts|Ipakita ang seksyong Mga contact|إظهار قسم جهات الاتصال|Показывать раздел Контакты
+PIN de acceso|Access PIN|Zugangs-PIN|PIN di accesso|Code PIN d’accès|PIN sa pag-access|رمز الدخول|PIN для входа
+Descargar respaldo|Download backup|Sicherung herunterladen|Scarica il backup|Télécharger la sauvegarde|I-download ang backup|تنزيل النسخة الاحتياطية|Скачать копию
+Descargar o restaurar tus datos|Download or restore your data|Daten herunterladen oder wiederherstellen|Scarica o ripristina i tuoi dati|Télécharger ou restaurer tes données|I-download o ibalik ang iyong datos|تنزيل بياناتك أو استعادتها|Скачать или восстановить данные
+Es un bloqueo sencillo que se guarda solo en este dispositivo.|It is a simple lock stored only on this device.|Eine einfache Sperre, die nur auf diesem Gerät gespeichert wird.|È un semplice blocco salvato solo su questo dispositivo.|C’est un simple verrouillage enregistré uniquement sur cet appareil.|Isang simpleng lock na naka-save lang sa device na ito.|قفل بسيط يُحفظ على هذا الجهاز فقط.|Простая блокировка, которая хранится только на этом устройстве.
+Palabra o frase|Word or phrase|Wort oder Satz|Parola o frase|Mot ou phrase|Salita o parirala|كلمة أو جملة|Слово или фраза
+Palabra|Word|Wort|Parola|Mot|Salita|كلمة|Слово
+Cultura|Culture|Kultur|Cultura|Culture|Kultura|ثقافة|Культура
+Ciencia|Science|Wissenschaft|Scienza|Science|Agham|علوم|Наука
+Historia|History|Geschichte|Storia|Histoire|Kasaysayan|تاريخ|История
+Naturaleza|Nature|Natur|Natura|Nature|Kalikasan|طبيعة|Природа
+Contabilidad|Accounting|Buchhaltung|Contabilità|Comptabilité|Accounting|محاسبة|Бухгалтерия
+Guarda lo que quieres ver, marca lo que estás viendo y califica lo que ya viste.|Save what you want to watch, mark what you are watching and rate what you have seen.|Speichere, was du sehen willst, markiere, was du gerade schaust, und bewerte, was du gesehen hast.|Salva ciò che vuoi vedere, segna ciò che stai guardando e valuta ciò che hai già visto.|Enregistre ce que tu veux voir, marque ce que tu regardes et note ce que tu as vu.|I-save ang gusto mong panoorin, markahan ang pinapanood mo at i-rate ang napanood mo na.|احفظ ما تريد مشاهدته، وحدّد ما تشاهده، وقيّم ما شاهدته.|Сохраняйте, что хотите посмотреть, отмечайте, что смотрите, и оценивайте просмотренное.
+Inicia sesión con Google para sincronizar tus datos entre dispositivos.|Sign in with Google to sync your data across devices.|Melde dich mit Google an, um deine Daten zwischen Geräten zu synchronisieren.|Accedi con Google per sincronizzare i tuoi dati tra i dispositivi.|Connecte-toi avec Google pour synchroniser tes données entre appareils.|Mag-sign in gamit ang Google para i-sync ang iyong datos sa mga device.|سجّل الدخول عبر Google لمزامنة بياناتك بين الأجهزة.|Войдите через Google, чтобы синхронизировать данные между устройствами.
+Cargando…|Loading…|Lädt…|Caricamento…|Chargement…|Naglo-load…|جارٍ التحميل…|Загрузка…
+Frases subrayadas|Saved quotes|Markierte Zitate|Frasi sottolineate|Citations surlignées|Mga naka-highlight na sipi|اقتباسات مميزة|Выделенные цитаты
+Registra el primer idioma que estás estudiando.|Register the first language you are studying.|Trage die erste Sprache ein, die du lernst.|Registra la prima lingua che stai studiando.|Enregistre la première langue que tu étudies.|Itala ang unang wikang pinag-aaralan mo.|سجّل أول لغة تدرسها.|Добавьте первый язык, который вы изучаете.
+Los libros se guardan solo en este dispositivo. Tus frases subrayadas sí viajan con tu cuenta.|Books are stored only on this device. Your highlighted quotes do travel with your account.|Bücher werden nur auf diesem Gerät gespeichert. Deine markierten Zitate reisen mit deinem Konto.|I libri restano solo su questo dispositivo. Le frasi sottolineate invece viaggiano con il tuo account.|Les livres sont enregistrés uniquement sur cet appareil. Tes citations surlignées, elles, suivent ton compte.|Ang mga aklat ay naka-save lang sa device na ito. Ang mga naka-highlight mong sipi ay sumasama sa iyong account.|تُحفظ الكتب على هذا الجهاز فقط. أما اقتباساتك المميزة فتنتقل مع حسابك.|Книги хранятся только на этом устройстве. Выделенные цитаты синхронизируются с аккаунтом.`.split('\n').map(r=>r.split('|'));
+const LCOL={en:1,de:2,it:3,fr:4,tl:5,ar:6,ru:7},LM={};
+function lMap(l){if(LM[l])return LM[l];const m=new Map();
+ (l=='en'?EN:lPairs(l)).forEach(([a,b])=>m.set(a,b));LN.forEach(r=>m.set(r[0],r[LCOL[l]]));
+ const ks=[...m.keys()].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ return LM[l]={m,re:new RegExp(ks.join('|'),'g')}}
+const LS=new WeakMap();
+tr=function(){const l=st.l;if(!l||l=='es'||!$('#app'))return;if(l!='en'&&!LD[l])return;const {m,re}=lMap(l),f=v=>v.replace(re,x=>m.get(x));
+ const w=document.createTreeWalker($('#app'),NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){if(n.parentNode.tagName=='TEXTAREA')continue;const v=n.nodeValue;if(LS.get(n)===v)continue;const c=f(v);LS.set(n,c);if(c!==v)n.nodeValue=c}
+ document.querySelectorAll('#app [placeholder],#app [title]').forEach(e=>['placeholder','title'].forEach(a=>{const v=e.getAttribute(a);if(v==null)return;const k=LS.get(e)||{};if(k[a]===v)return;const c=f(v);k[a]=c;LS.set(e,k);if(c!==v)e.setAttribute(a,c)}))};
+/* letras de los días del calendario en cada idioma */
+const WLI={L:1,M:2,X:3,J:4,V:5,S:6,D:0};
+const wl=x=>{const l=st.l||'es';if(l=='es')return x;try{return new Date(2021,0,3+WLI[x]).toLocaleDateString(l,{weekday:'narrow'})}catch(e){return x}};
+render();
 </script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
