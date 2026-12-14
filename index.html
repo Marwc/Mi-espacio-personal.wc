@@ -89,9 +89,10 @@ input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px}
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const NS=(()=>{try{return localStorage.getItem('mi:ns')||'g'}catch(e){return 'g'}})();
+const ls={get(k,d){try{const v=localStorage.getItem(NS+':'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(NS+':'+k,JSON.stringify(v))}catch(e){}}};
 let mem={};const load=(k,d)=>{if(!(k in mem))mem[k]=ls.get(k,d);return mem[k]};
-const SYNC_KEYS=['pend','hor','lang','fr','cal','mus','uni','hab','not','met','per','theme','mas','pref','bmeta'];
+const SYNC_KEYS=['pend','hor','lang','fr','cal','mus','uni','hab','not','met','per','theme','mas','pref','bmeta','musf','deco','cfg','dato','pel'];
 let cloud={db:null,auth:null,user:null,uid:null,ready:{},status:'local',t:{}};
 const save=k=>{
   ls.set(k,mem[k]);
@@ -198,7 +199,7 @@ function showC(){$('#pr').innerHTML=`<div class="fc" onclick="flip=!flip;showC()
 
 /* Biblioteca */
 let DB,btab='l',tagF=null,pre='';const COL=[0,30,200,150,330,260,50].map(x=>`hsl(${x} 55% 52%)`);
-function idb(){return new Promise((ok,no)=>{if(DB)return ok(DB);try{const r=indexedDB.open('biblio',1);r.onupgradeneeded=()=>r.result.createObjectStore('b',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>{DB=r.result;ok(DB)};r.onerror=()=>no()}catch(e){no()}})}
+function idb(){return new Promise((ok,no)=>{if(DB)return ok(DB);try{const r=indexedDB.open('biblio-'+NS,1);r.onupgradeneeded=()=>r.result.createObjectStore('b',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>{DB=r.result;ok(DB)};r.onerror=()=>no()}catch(e){no()}})}
 const tx=(m,f)=>idb().then(d=>new Promise((ok,no)=>{const r=f(d.transaction('b',m).objectStore('b'));r.onsuccess=()=>ok(r.result);r.onerror=()=>no()}));
 async function bib(){
   shell('Biblioteca','book',`<div class="tabs"><span class="tab ${btab=='l'?'on':''}" onclick="btab='l';bib()">Librero</span><span class="tab ${btab=='fr'?'on':''}" onclick="btab='fr';bib()">Frases subrayadas (${load('fr',[]).length})</span></div><div id="bm"></div>`);
@@ -228,8 +229,8 @@ function addF(){const t=$('#ft').value.trim();if(!t)return;load('fr',[]).push({t
 /* Calendario */
 let cy=new Date().getFullYear(),cm=new Date().getMonth(),sel=null;
 function cal(){
-  const first=(new Date(cy,cm,1).getDay()+6)%7,n=new Date(cy,cm+1,0).getDate(),t=new Date();
-  let cells=['L','M','X','J','V','S','D'].map(x=>`<div class="h">${x}</div>`).join('')+'<div></div>'.repeat(first);const all=[];
+  const first=cfg.wk==0?new Date(cy,cm,1).getDay():(new Date(cy,cm,1).getDay()+6)%7,n=new Date(cy,cm+1,0).getDate(),t=new Date();
+  let cells=(cfg.wk==0?['D','L','M','X','J','V','S']:['L','M','X','J','V','S','D']).map(x=>`<div class="h">${x}</div>`).join('')+'<div></div>'.repeat(first);const all=[];
   for(let d=1;d<=n;d++){const k=`${cy}-${pad(cm+1)}-${pad(d)}`,ev=evOn(cy,cm,d);ev.forEach(e=>all.push({...e,d}));
     cells+=`<div class="c ${t.getFullYear()==cy&&t.getMonth()==cm&&t.getDate()==d?'t':''} ${sel==k?'s':''}" onclick="sel='${k}';cal()">${d}${ev.length?`<i>${ev[0].tipo}</i>`:''}</div>`}
   shell('Calendario','cake',`<div class="row" style="justify-content:space-between;align-items:center"><button class="btn alt" onclick="mv(-1)">‹</button><b>${MESES[cm]} ${cy}</b><button class="btn alt" onclick="mv(1)">›</button></div>
@@ -452,7 +453,7 @@ const _ev=evOn;evOn=function(y,m,d){const k=`${y}-${pad(m+1)}-${pad(d)}`;return 
 let pf={col:[]},rF='Todas';
 const hue=s=>[...s].reduce((a,c)=>a+c.charCodeAt(0),0)*37%360;
 function pcs(){const e=$('#pcs');if(e)e.innerHTML=pf.col.map((c,i)=>`<i class="sw" title="Quitar" style="background:${c};width:22px;height:22px;cursor:pointer" onclick="pf.col.splice(${i},1);pcs()"></i>`).join('')}
-render=function(){({home,pend,hor,idi,bib,cal,mus,aju,per,uni:uniV,hab:habV,not:notV,met:metV})[view]()};
+render=function(){({home,pend,hor,idi,bib,cal,mus,aju,per,pel,uni:uniV,hab:habV,not:notV,met:metV})[view]()};
 
 /* Aviso de cumpleaños y hora */
 function aviso(){const g=$('.wg');if(!g)return;const L=[];load('per',[]).forEach(p=>{if(p.bd)L.push({n:p.n,...nextB(p.bd)})});load('cal',[]).filter(e=>e.tipo=='🎂').forEach(e=>L.push({n:e.title,...nextB('0-'+e.date.slice(5))}));
@@ -529,13 +530,122 @@ function aju(){const o=pref.off;
  const foB=`<div class="row"><input type="file" accept="image/*" onchange="upW(this)">${wp.i?`<button class="btn alt" onclick="noW()">Quitar fondo</button>`:''}</div>${wp.i?`<div class="row" style="align-items:center"><span class="mute">Suavizar fondo</span><input type="range" min="30" max="95" value="${Math.round(wp.o*100)}" oninput="setO(this.value)"></div>`:''}<p class="mute">Se ve detrás de toda la página y se guarda solo en este dispositivo.</p>`;
  const idB=`<div class="row">${[['es','Español'],['en','English']].map(([k,n])=>`<span class="tab ${(st.l||'es')==k?'on':''}" onclick="setL('${k}')">${n}</span>`).join('')}</div>`;
  shell('Ajustes','gear',`<div class="card" style="margin-bottom:10px;padding:12px 16px"><div class="item" style="border:0;padding:4px 0"><div class="bub" style="margin:0;width:46px;height:46px;flex:none">${ic('google',26)}</div><span><b id="an">Sin sesión iniciada</b><br><small class="mute" id="ae">Inicia sesión con Google para sincronizar tus datos entre dispositivos.</small></span><button class="btn" id="abtn" onclick="fbLogin()">Iniciar sesión con Google</button></div></div>`
- +acc('sec','Secciones',`<span id="seccnt">${secN()} de ${SECS.length} activas</span>`,secB)+acc('ini','Bloques del inicio','Pendiente rápido, Hoy, mascota, buscador…',inB)+acc('apa','Apariencia','Modo y colores',apB)+acc('mas','Mascota','Elige tu compañero',maB)+acc('fon','Fondo de pantalla','Tu imagen de fondo',foB)+acc('idi','Idioma','Español o English',idB));
+ +acc('sec','Secciones',`<span id="seccnt">${secN()} de ${SECS.length} activas</span>`,secB)+acc('ini','Bloques del inicio','Pendiente rápido, Hoy, mascota, buscador…',inB)+acc('apa','Apariencia','Colores, decoración y música',apB+decoUI()+musUI())+acc('mas','Mascota','Elige tu compañero',maB)+acc('fon','Fondo de pantalla','Tu imagen de fondo',foB)+acc('idi','Idioma','Español o English',idB)+acc('ini2','Inicio y letra','Orden de bloques y tamaño de letra',iniUI())+acc('hor','Hora y calendario','Formato, zona horaria y semana',horUI())+acc('avi','Avisos','Cumpleaños en el inicio',aviUI())+acc('dat','Datos curiosos','Temas y tus propios datos',datUI())+acc('pri','Privacidad','PIN y contactos',priUI())+acc('cop','Copia de seguridad','Descargar o restaurar tus datos',bkUI()));
  renderAcct();
 }
 EN.push(['Editar contacto','Edit contact'],['Nuevo contacto','New contact'],['Guardar cambios','Save changes'],['Cancelar','Cancel'],['Secciones','Sections'],['Abrir con mi lector','Open with my reader'],['Eliminar del librero','Remove from shelf'],['Iniciar sesión con Google','Sign in with Google'],['Cerrar sesión','Sign out']);EN.sort((a,b)=>b[0].length-a[0].length);
 applyW();render();
 </script>
 
+<script>
+/* ===== v9: música de fondo y decoración ===== */
+PAL.push(['Coral',8],['Dorado',45],['Lima',95],['Turquesa',185],['Violeta',290]);
+let musf=ls.get('musf',{on:0,t:'lofi',v:.35,w:'home'}),dc=ls.get('deco',{p:'none',f:'sys',r:'soft'});
+const MT=[['lofi','Lo-fi suave'],['caja','Caja de música'],['piano','Piano tranquilo'],['lluvia','Lluvia'],['olas','Olas del mar'],['viento','Viento']];
+const DP=[['none','Ninguno'],['dots','Puntos'],['grid','Cuadrícula'],['lines','Cuaderno'],['diag','Diagonal'],['conf','Confeti']],DF=[['sys','Predeterminada',''],['Nunito','Redondeada','Nunito'],['Playfair Display','Elegante','Playfair Display'],['Caveat','Manuscrita','Caveat'],['Courier Prime','Máquina de escribir','Courier Prime']],DR=[['soft','Suaves'],['round','Muy redondas'],['sq','Cuadradas']];
+const AU={ctx:null,g:null,stops:[],timer:null,on:0,cur:null,gest:0},mf=n=>440*2**((n-69)/12);
+function tone(t,f,d,ty,v){const C=AU.ctx,o=C.createOscillator(),g=C.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AU.g);o.start(t);o.stop(t+d+.1)}
+function noise(fi,fr,q,v,lfo){const C=AU.ctx,b=C.createBuffer(1,C.sampleRate*2,C.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;const s=C.createBufferSource();s.buffer=b;s.loop=true;const f=C.createBiquadFilter();f.type=fi;f.frequency.value=fr;f.Q.value=q;const g=C.createGain();g.gain.value=v;s.connect(f);f.connect(g);g.connect(AU.g);s.start();AU.stops.push(()=>s.stop());if(lfo){const o=C.createOscillator(),d=C.createGain();o.frequency.value=lfo[0];d.gain.value=lfo[1];o.connect(d);d.connect(lfo[2]=='f'?f.frequency:g.gain);o.start();AU.stops.push(()=>o.stop())}}
+const CH={lofi:[[57,60,64,67],[53,57,60,64],[48,55,59,64],[55,59,62,64]],piano:[[60,64,67,72],[55,59,62,67],[57,60,64,69],[53,57,60,65]]};let ci=0;
+const ENG={
+ lofi(){const p=()=>{const t=AU.ctx.currentTime+.05,c=CH.lofi[ci++%4];c.forEach(n=>tone(t,mf(n),3.6,'triangle',.05));tone(t,mf(c[0]-12),3,'sine',.09);[.4,1.2,2.0,2.6].forEach(o=>{if(Math.random()<.6)tone(t+o,mf([69,72,74,76,79][Math.random()*5|0]),.9,'sine',.05)})};p();AU.timer=setInterval(p,3200)},
+ caja(){AU.timer=setInterval(()=>{if(Math.random()<.65)tone(AU.ctx.currentTime+.02,mf([72,74,76,79,81,84][Math.random()*6|0]),1.4,'triangle',.07)},550)},
+ piano(){const p=()=>{const t=AU.ctx.currentTime+.05,c=CH.piano[ci++%4];c.forEach((n,i)=>tone(t+i*.32,mf(n),2.2,'triangle',.07))};p();AU.timer=setInterval(p,2600)},
+ lluvia(){noise('highpass',900,.5,.18)},olas(){noise('lowpass',500,.7,.22,[.09,.16,'g'])},viento(){noise('bandpass',420,.9,.3,[.07,260,'f'])}};
+function musStop(){AU.stops.forEach(f=>{try{f()}catch(e){}});AU.stops=[];clearInterval(AU.timer);if(AU.g){try{AU.g.disconnect()}catch(e){}AU.g=null}AU.on=0;AU.cur=null}
+function musSync(){const want=musf.on&&AU.gest&&!document.hidden&&(musf.w=='all'||view=='home');
+ if(!want){if(AU.on)musStop();return}
+ if(AU.on&&AU.cur==musf.t)return;musStop();try{const C=AU.ctx||(AU.ctx=new(window.AudioContext||window.webkitAudioContext)());C.resume();AU.g=C.createGain();AU.g.gain.value=musf.v;AU.g.connect(C.destination);AU.cur=musf.t;AU.on=1;ENG[musf.t]()}catch(e){}}
+const sM=(k,v)=>{musf[k]=v;mem.musf=musf;save('musf');if(k=='v'&&AU.g)AU.g.gain.value=v;else{if(k=='t')musStop();musSync();if(k!='v')aju()}};
+function musUI(){return `<h3 class="sh">Música de fondo</h3><label class="item"><span>Activar música</span><input type="checkbox" class="tg" ${musf.on?'checked':''} onchange="sM('on',this.checked?1:0)"></label><div class="row">${MT.map(([k,n])=>`<span class="tab ${musf.t==k?'on':''}" onclick="sM('t','${k}')">${n}</span>`).join('')}</div><div class="row">${[['home','Solo en el inicio'],['all','En toda la página']].map(([k,n])=>`<span class="tab ${musf.w==k?'on':''}" onclick="sM('w','${k}')">${n}</span>`).join('')}</div><div class="row" style="align-items:center"><span class="mute">Volumen</span><input type="range" min="5" max="100" value="${Math.round(musf.v*100)}" oninput="sM('v',this.value/100)"></div><p class="mute">La música se genera en tu dispositivo y empieza cuando tocas la pantalla.</p>`}
+function applyDeco(){const a='color-mix(in srgb,var(--acc) 14%,transparent)',P={none:'',dots:`radial-gradient(${a} 1.6px,transparent 1.8px) 0 0/22px 22px,`,grid:`linear-gradient(${a} 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,${a} 1px,transparent 1px) 0 0/28px 28px,`,lines:`repeating-linear-gradient(0deg,transparent 0 27px,${a} 27px 28px),`,diag:`repeating-linear-gradient(45deg,transparent 0 14px,${a} 14px 15px),`,conf:`radial-gradient(${a} 3px,transparent 3.5px) 10px 14px/70px 70px,radial-gradient(${a} 2px,transparent 2.5px) 45px 50px/70px 70px,`},f=DF.find(x=>x[0]==dc.f)||DF[0];
+ if(f[2]&&!$('#fnt'+f[2].replace(/\W/g,''))){const l=document.createElement('link');l.id='fnt'+f[2].replace(/\W/g,'');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f[2].replace(/ /g,'+')+':wght@400;700&display=swap';document.head.appendChild(l)}
+ let e=$('#dst');if(!e){e=document.createElement('style');e.id='dst';document.head.appendChild(e)}
+ e.textContent=`body{background:${P[dc.p]||''}radial-gradient(900px 400px at 85% -5%,var(--soft),transparent),var(--bg)${f[2]?`;font-family:"${f[2]}",system-ui,sans-serif`:''}}button,input,select,textarea{font-family:inherit}`+(dc.r=='round'?'.card{border-radius:28px}.btn,.tab{border-radius:999px}':dc.r=='sq'?'.card,.item,.btn,.tab,input,select,textarea{border-radius:8px!important}':'')}
+const sD=(k,v)=>{dc[k]=v;mem.deco=dc;save('deco');applyDeco();aju()};
+function decoUI(){const t=(a,k)=>`<div class="row">${a.map(([v,n])=>`<span class="tab ${dc[k]==v?'on':''}" onclick="sD('${k}','${v}')">${n}</span>`).join('')}</div>`;return `<h3 class="sh">Fondo decorativo</h3>${t(DP,'p')}<h3 class="sh">Tipografía</h3>${ftUI()}<h3 class="sh">Esquinas</h3>${t(DR,'r')}`}
+const _r0=render;render=function(){_r0();musSync()};
+addEventListener('pointerdown',()=>{AU.gest=1;musSync()},{passive:true});document.addEventListener('visibilitychange',musSync);
+applyDeco();
+</script>
+<script>
+/* ===== v10: ajustes nuevos, películas y series, datos curiosos ===== */
+Object.assign(IC,{film:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/>'});
+SECS.push(['pel','film','Películas y series']);BL.push(['dc','Dato curioso']);Object.assign(SD,{pel:'Lo que quieres ver y lo que ya viste, con tu calificación'});Object.assign(DK,{pel:'pel'});
+const ORD=['qa','wg','mc','bus','dc'],ORN={qa:'Pendiente rápido',wg:'Resumen (pendientes, hoy, frase)',mc:'Mascota',bus:'Buscador',dc:'Dato curioso'};
+let cfg=Object.assign({h24:0,tz:'auto',wk:1,days:7,nt:1,ord:ORD},ls.get('cfg',{})),dt=Object.assign({off:[],own:[]},ls.get('dato',{}));
+const fixO=()=>{cfg.ord=[...cfg.ord.filter(k=>ORD.includes(k)),...ORD.filter(k=>!cfg.ord.includes(k))]};fixO();
+const sC=(k,v)=>{cfg[k]=v;mem.cfg=cfg;save('cfg');aju()};
+function mvO(i,d){const j=i+d;if(j<0||j>=cfg.ord.length)return;[cfg.ord[i],cfg.ord[j]]=[cfg.ord[j],cfg.ord[i]];mem.cfg=cfg;save('cfg');aju()}
+/* hora, avisos, orden del inicio */
+function clk(){clearInterval(_ck);const f=()=>{const e=$('#clk');if(!e){clearInterval(_ck);return}const tz=cfg.tz!='auto'?cfg.tz:undefined,z=(tz||Intl.DateTimeFormat().resolvedOptions().timeZone||'').split('/').pop().replace(/_/g,' ');let s='';try{s=new Date().toLocaleTimeString(LOC(),{hour:'2-digit',minute:'2-digit',hour12:!cfg.h24,timeZone:tz})}catch(x){}e.textContent=s+(z?' · '+z:'')};f();_ck=setInterval(f,10000)}
+function aviso(){const g=$('.wg');if(!g||!cfg.nt)return;const L=[];load('per',[]).forEach(p=>{if(p.bd)L.push({n:p.n,...nextB(p.bd)})});load('cal',[]).filter(e=>e.tipo=='🎂').forEach(e=>L.push({n:e.title,...nextB('0-'+e.date.slice(5))}));
+ const s=L.filter(x=>x.diff<=cfg.days).sort((a,b)=>a.diff-b.diff);if(!s.length)return;
+ g.insertAdjacentHTML('beforebegin',`<div class="card" id="avs" style="margin-bottom:12px;cursor:pointer" onclick="go('per')"><h3 class="sh" style="margin:0 0 6px">🎂 Cumpleaños cercanos</h3>${s.map(x=>`<div><b>${esc(x.n)}</b> · ${x.diff?'en '+x.diff+' día'+(x.diff>1?'s':''):'¡es hoy!'}${x.age?' · cumple '+x.age:''}</div>`).join('')}</div>`)}
+function ordH(){const g=$('.grid'),q=$('#qa');if(!g)return;const m={qa:q&&q.parentElement,wg:$('.wg'),mc:$('#mc'),bus:$('#bus'),dc:$('#dcard')};cfg.ord.forEach(k=>{if(m[k])g.before(m[k])});const a=$('#avs'),t=$('.top');if(a&&t)t.after(a)}
+/* datos curiosos */
+const FACTS=[
+['Palabra','Sobremesa','Tiempo que se pasa conversando en la mesa después de comer. Es una palabra muy hispana, difícil de traducir con una sola palabra en otros idiomas.'],
+['Palabra','Efímero','Algo que dura muy poco. Viene del griego ephḗmeros, que significa «de un solo día».'],
+['Palabra','Serendipia','Un hallazgo valioso que ocurre por casualidad. La popularizó Horace Walpole en 1754, inspirado en el cuento persa de «Los tres príncipes de Serendip».'],
+['Palabra','Petricor','El olor a tierra mojada cuando empieza a llover tras un tiempo seco. El término lo propusieron dos científicos australianos en 1964.'],
+['Palabra','Nostalgia','Del griego nóstos (regreso) y álgos (dolor). La acuñó en 1688 el médico suizo Johannes Hofer para describir la tristeza de los soldados lejos de casa.'],
+['Palabra','Ojalá','Viene del árabe andalusí y significaba «si Dios quiere». Hoy expresa cualquier deseo.'],
+['Palabra','Resiliencia','Capacidad de adaptarse y recuperarse ante la adversidad. En física, es la capacidad de un material de volver a su forma original.'],
+['Cultura','','Quito y Cracovia fueron las primeras ciudades declaradas Patrimonio Cultural de la Humanidad por la UNESCO, en 1978.'],
+['Cultura','','El sombrero de paja toquilla, mal llamado «de Panamá», se teje tradicionalmente en Ecuador y su tejido es Patrimonio Cultural Inmaterial de la Humanidad desde 2012.'],
+['Cultura','','Ecuador toma su nombre de la línea ecuatorial, que cruza el país.'],
+['Cultura','','Por la forma de la Tierra, la cima del Chimborazo es el punto de la superficie más alejado del centro del planeta.'],
+['Ciencia','','Los pulpos tienen tres corazones: dos bombean sangre a las branquias y uno al resto del cuerpo.'],
+['Ciencia','','En Venus un día dura más que su año: tarda unos 243 días terrestres en girar sobre sí mismo y unos 225 en dar la vuelta al Sol.'],
+['Ciencia','','La luz del Sol tarda unos 8 minutos y 20 segundos en llegar a la Tierra.'],
+['Ciencia','','Botánicamente, el plátano es una baya, pero la fresa no lo es.'],
+['Historia','','Cleopatra vivió más cerca en el tiempo de la llegada del ser humano a la Luna que de la construcción de la Gran Pirámide de Guiza.'],
+['Historia','','La imprenta de tipos móviles de Gutenberg se desarrolló hacia 1450 y cambió para siempre la difusión del conocimiento.'],
+['Naturaleza','','Los koalas tienen huellas dactilares muy parecidas a las humanas, tanto que podrían confundirse en una escena del crimen.'],
+['Naturaleza','','Las abejas comunican dónde hay flores con una «danza» de movimientos que indica dirección y distancia.'],
+['Estudio','','La técnica Pomodoro la creó Francesco Cirillo a finales de los años 80 con un temporizador de cocina con forma de tomate.'],
+['Estudio','','Hermann Ebbinghaus describió en 1885 la «curva del olvido»: repasar en intervalos espaciados ayuda a recordar por más tiempo.'],
+['Contabilidad','Partida doble','Luca Pacioli describió el método de contabilidad por partida doble en su obra «Summa» de 1494, y por eso se le conoce como el padre de la contabilidad.'],
+['Contabilidad','Auditoría','Viene del latín audire, «oír»: en la antigüedad los auditores escuchaban la lectura de las cuentas.']].map(([c,h,t])=>({c,h,t}));
+let dOff=0;
+function dato(){if(pref.off.includes('dc')||!$('.wg'))return;const pool=FACTS.concat(dt.own).filter(f=>!dt.off.includes(f.c));if(!pool.length)return;const f=pool[(Math.floor(Date.now()/864e5)+dOff)%pool.length];
+ const h=`<div class="card" id="dcard" style="margin-bottom:12px;cursor:pointer" onclick="dOff++;dato()"><h3 style="margin:0 0 4px">💡 Dato curioso · <small class="mute">${esc(f.c)}</small></h3>${f.h?`<div style="font-weight:700;font-size:1.15rem">${esc(f.h)}</div>`:''}<div>${esc(f.t)}</div><div class="mute" style="margin-top:6px;font-size:.8rem">Toca para ver otro dato</div></div>`,o=$('#dcard');if(o)o.outerHTML=h;else $('.wg').insertAdjacentHTML('beforebegin',h);ordH()}
+const dTg=c=>{const i=dt.off.indexOf(c);i<0?dt.off.push(c):dt.off.splice(i,1);mem.dato=dt;save('dato')};
+function dAdd(){const t=$('#dct').value.trim();if(!t)return;dt.own.push({c:$('#dcc').value.trim()||'Mis datos',h:$('#dch').value.trim(),t});mem.dato=dt;save('dato');aju()}
+function dDel(i){dt.own.splice(i,1);mem.dato=dt;save('dato');aju()}
+function datUI(){const cats=[...new Set([...FACTS.map(f=>f.c),...dt.own.map(o=>o.c)])];return `<p class="mute">Elige de qué temas quieres ver datos en el inicio (se muestra en «Bloques del inicio» si quieres ocultarlo del todo).</p>`+cats.map(c=>`<label class="item"><span>${esc(c)}</span><input type="checkbox" class="tg" data-c="${esc(c)}" ${dt.off.includes(c)?'':'checked'} onchange="dTg(this.dataset.c)"></label>`).join('')+`<h3 class="sh">Añade tus propios datos</h3><div class="row"><input type="text" id="dcc" placeholder="Tema (ej. Mis datos)"><input type="text" id="dch" placeholder="Palabra o título (opcional)"></div><div class="row"><input type="text" id="dct" placeholder="El dato…"><button class="btn" onclick="dAdd()">Añadir</button></div>`+dt.own.map((o,i)=>`<div class="item"><span><b>${esc(o.c)}</b> · ${esc(o.h||o.t).slice(0,40)}</span><button class="x" onclick="dDel(${i})">✕</button></div>`).join('')}
+/* películas y series */
+let pld={t:'',k:'Película',e:'Por ver'},plf='Todas',plMsg='';const PK=['Película','Serie','Anime','Documental'],PE=['Por ver','Viendo','Vista'];
+const pS=(j,k,v)=>{mem.pel[j][k]=v;save('pel');if(k=='e')pel()};
+function addPel(){const t=pld.t.trim();if(!t){plMsg='Escribe el título.';pel();return}let L=load('pel',[]);if(!Array.isArray(L))L=mem.pel=[];L.push({t,k:pld.k,e:pld.e,r:0,n:''});save('pel');pld.t='';plMsg='';pel()}
+const plCard=p=>`<div class="card"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><b>${esc(p.t)}</b><div><span class="badge">${esc(p.k)}</span></div></div><button class="x" title="Eliminar" onclick="mem.pel.splice(${p.j},1);save('pel');pel()">✕</button></div><div class="row" style="margin:8px 0 0;align-items:center"><select onchange="pS(${p.j},'e',this.value)">${PE.map(e=>`<option ${p.e==e?'selected':''}>${e}</option>`).join('')}</select><span style="font-size:1.4rem;color:var(--acc);cursor:pointer">${[1,2,3,4,5].map(i=>`<span onclick="pS(${p.j},'r',${p.r==i?0:i});pel()">${i<=(p.r||0)?'★':'☆'}</span>`).join('')}</span></div><input type="text" style="width:100%;margin-top:8px" placeholder="Tu opinión…" value="${esc(p.n||'')}" onchange="pS(${p.j},'n',this.value)"></div>`;
+function pel(){const L=load('pel',[]).map((p,j)=>({...p,j})).filter(p=>plf=='Todas'||p.e==plf);
+ shell('Películas y series','film',`<div class="tabs">${['Todas',...PE].map(r=>`<span class="tab ${plf==r?'on':''}" onclick="plf='${r}';pel()">${r}</span>`).join('')}</div><div class="card" style="margin-bottom:14px"><div class="row" style="margin:0"><input type="text" placeholder="Título" value="${esc(pld.t)}" oninput="pld.t=this.value"><select onchange="pld.k=this.value">${PK.map(k=>`<option ${pld.k==k?'selected':''}>${k}</option>`).join('')}</select><select onchange="pld.e=this.value">${PE.map(k=>`<option ${pld.e==k?'selected':''}>${k}</option>`).join('')}</select><button class="btn" onclick="addPel()">Añadir</button></div><p class="ov" style="margin:8px 0 0">${esc(plMsg)}</p></div><div class="lg">${L.map(plCard).join('')||'<p class="mute">Guarda lo que quieres ver y califica lo que ya viste.</p>'}</div>`)}
+/* privacidad y respaldo */
+const pinH=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
+function setPin(){const v=$('#pin').value.trim(),m=$('#pinm');if(!/^\d{4,8}$/.test(v)){m.textContent='El PIN debe tener de 4 a 8 números.';return}ls.set('pin',pinH(v));sessionStorage.setItem('unl:'+NS,1);m.textContent='PIN guardado en este dispositivo.'}
+function noPin(){localStorage.removeItem(NS+':pin');$('#pinm').textContent='PIN quitado.'}
+function lockUI(){if(!ls.get('pin','')||sessionStorage.getItem('unl:'+NS)||$('#lock'))return;const d=document.createElement('div');d.id='lock';d.style.cssText='position:fixed;inset:0;z-index:99;background:var(--bg);display:grid;place-items:center;text-align:center;padding:20px';d.innerHTML='<div><div style="font-size:2.4rem">🔒</div><h2>Mi espacio</h2><input type="password" inputmode="numeric" id="lpin" placeholder="PIN" style="text-align:center"><p class="ov" id="lmsg"></p><button class="btn" onclick="unlock()">Entrar</button></div>';document.body.appendChild(d);$('#lpin').onkeydown=e=>{if(e.key=='Enter')unlock()}}
+function unlock(){if(pinH($('#lpin').value)==ls.get('pin','')){sessionStorage.setItem('unl:'+NS,1);$('#lock').remove()}else $('#lmsg').textContent='PIN incorrecto'}
+function bkExp(){const o={};SYNC_KEYS.forEach(k=>{const v=ls.get(k,null);if(v!==null)o[k]=v});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'mi-espacio',v:1,d:o})],{type:'application/json'}));a.download='mi-espacio-respaldo-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();$('#bkm').textContent='Respaldo descargado.'}
+function bkImp(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(j.app!='mi-espacio'||!j.d)throw 0;Object.keys(j.d).forEach(k=>{if(SYNC_KEYS.includes(k)){mem[k]=j.d[k];save(k)}});$('#bkm').textContent='Respaldo restaurado. Recargando…';setTimeout(()=>location.reload(),1800)}catch(e){$('#bkm').textContent='Ese archivo no es un respaldo válido.'}};r.readAsText(f)}
+/* bloques de Ajustes */
+const tabs=(a,cur,fn)=>`<div class="row">${a.map(([v,n])=>`<span class="tab ${cur==v?'on':''}" onclick="${fn(v)}">${n}</span>`).join('')}</div>`;
+const TZ=[['auto','Automática (dispositivo)'],['America/Guayaquil','Ecuador'],['America/Bogota','Colombia'],['America/Lima','Perú'],['America/Mexico_City','México'],['America/New_York','Nueva York'],['America/Argentina/Buenos_Aires','Argentina'],['Europe/Madrid','España']];
+const SZ=[[14,'Pequeña'],[16,'Normal'],[18,'Grande'],[20,'Muy grande']];
+const iniUI=()=>`<h3 class="sh">Orden de los bloques</h3>`+cfg.ord.map((k,i)=>`<div class="item"><span>${ORN[k]}</span><span><button class="x" onclick="mvO(${i},-1)">↑</button><button class="x" onclick="mvO(${i},1)">↓</button></span></div>`).join('')+`<h3 class="sh">Tamaño de letra</h3>`+tabs(SZ,dc.s||16,v=>`sD('s',${v})`);
+const horUI=()=>`<h3 class="sh">Formato de hora</h3>`+tabs([[0,'12 horas'],[1,'24 horas']],cfg.h24,v=>`sC('h24',${v})`)+`<h3 class="sh">Zona horaria</h3><select onchange="sC('tz',this.value)">${TZ.map(([v,n])=>`<option value="${v}" ${cfg.tz==v?'selected':''}>${n}</option>`).join('')}</select><h3 class="sh">La semana empieza en</h3>`+tabs([[1,'Lunes'],[0,'Domingo']],cfg.wk,v=>`sC('wk',${v})`);
+const aviUI=()=>`<label class="item"><span>Avisar cumpleaños en el inicio</span><input type="checkbox" class="tg" ${cfg.nt?'checked':''} onchange="sC('nt',this.checked?1:0)"></label><h3 class="sh">Avisar con</h3>`+tabs([[1,'1 día'],[3,'3 días'],[7,'7 días'],[14,'14 días']],cfg.days,v=>`sC('days',${v})`)+`<p class="mute">El aviso aparece en el inicio al abrir la página.</p>`;
+const priUI=()=>`<label class="item"><span>Mostrar la sección Contactos</span><input type="checkbox" class="tg" ${pref.off.includes('per')?'':'checked'} onchange="tgB('per');secCnt()"></label><h3 class="sh">PIN de acceso</h3><div class="row"><input type="password" inputmode="numeric" id="pin" placeholder="4 a 8 números"><button class="btn" onclick="setPin()">Guardar PIN</button><button class="btn alt" onclick="noPin()">Quitar</button></div><p class="mute" id="pinm">Es un bloqueo sencillo que se guarda solo en este dispositivo.</p>`;
+const bkUI=()=>`<div class="row"><button class="btn" onclick="bkExp()">Descargar respaldo</button><input type="file" accept="application/json,.json" onchange="bkImp(this)"></div><p class="mute" id="bkm">Guarda tus pendientes, contactos, calendario, frases, películas y ajustes en un archivo. Los libros y el fondo de pantalla no se incluyen.</p>`;
+/* fuentes: más opciones con vista previa */
+DF.push(['Poppins','Moderna','Poppins'],['Quicksand','Suave','Quicksand'],['Lora','Clásica','Lora'],['Pacifico','Pacifico','Pacifico'],['Dancing Script','Cursiva','Dancing Script'],['Indie Flower','Divertida','Indie Flower']);
+function ftUI(){if(!$('#fall')){const l=document.createElement('link');l.id='fall';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?'+DF.filter(x=>x[2]).map(x=>'family='+x[2].replace(/ /g,'+')).join('&')+'&display=swap';document.head.appendChild(l)}return `<div class="row">${DF.map(([v,n,g])=>`<span class="tab ${dc.f==v?'on':''}" style="font-family:${g?`'${g}',`:''}system-ui" onclick="sD('f','${v}')">${n}</span>`).join('')}</div>`}
+const _ad=applyDeco;applyDeco=function(){_ad();const e=$('#dst'),s=dc.s||16;if(e)e.textContent+=`html{font-size:${s}px}body{font-size:${s}px}`};
+const _h2=home;home=function(){_h2();dato();ordH()};
+applyDeco();lockUI();render();
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
@@ -581,6 +691,9 @@ onAuthStateChanged(auth, async (user) => {
   cloud.uid = user ? user.uid : null;
   cloud.ready = {};
 
+  const want = user ? user.uid : 'g';
+  if (want !== NS) { try { localStorage.setItem('mi:ns', want); } catch (e) {} location.reload(); return; }
+
   if (!user) {
     cloud.status = "local";
     stat();
@@ -589,7 +702,7 @@ onAuthStateChanged(auth, async (user) => {
   }
 
   const first = (user.displayName || "").trim().split(/\s+/)[0];
-  if (first && !uname) {
+  if (first) {
     uname = first;
     ls.set("uname", first);
   }
@@ -619,6 +732,7 @@ onAuthStateChanged(auth, async (user) => {
   pref = ls.get("pref", pref);
   pref.n = pref.n || {};
   bmeta = ls.get("bmeta", bmeta);
+  musf = ls.get('musf', musf); dc = ls.get('deco', dc); applyDeco(); cfg = Object.assign(cfg, ls.get('cfg', {})); fixO(); dt = Object.assign(dt, ls.get('dato', {}));
   applyT();
 
   cloud.status = ok ? "cloud" : "error";
